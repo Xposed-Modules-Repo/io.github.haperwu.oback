@@ -1,6 +1,6 @@
 # OBack
 
-**ColorOS 手势条「mBack」增强** —— 轻触返回、双击 / 按压 / 长按回桌面，长按动作可自定义。
+**ColorOS 手势条「mBack」增强** —— 轻触返回、双击 / 按压 / 长按回桌面，四类动作均可自定义（含自定义 Shell 命令）。
 基于 **Xposed API 102（libxposed）**，**仅面向 ColorOS**。
 
 OBack 接管 ColorOS 系统 UI 里的手势条（导航条手柄），把原本只有「点手柄 = 返回、从底部上滑 = 回桌面」
@@ -9,7 +9,7 @@ OBack 接管 ColorOS 系统 UI 里的手势条（导航条手柄），把原本�
 | 项目 | 内容 |
 |------|------|
 | 应用 ID | `io.github.haperwu.oback` |
-| 版本 | 1.3.0（versionCode 4） |
+| 版本 | 1.4.0（versionCode 5） |
 | 最低框架 | LSPosed 2.x，需支持 **Xposed API 102** |
 | 最低系统 | Android 8.0（minSdk 26） |
 | 适用 ROM | **ColorOS**（非 ColorOS 自动跳过 Hook，空操作不崩溃） |
@@ -30,13 +30,15 @@ OBack 接管 ColorOS 系统 UI 里的手势条（导航条手柄），把原本�
 | 按压手势条（短按保持后松开） | **回桌面** | 按压判定时长可配 |
 | 长按手势条 | **回桌面** | 到达系统长按阈值即触发 |
 
-所有动作都可在设置页里改（含「不执行」），另有：
+所有动作都可在设置页里改（含「不执行」与「自定义 Shell」），另有：
 
 - **总开关** —— 关闭后完全不接管手势，系统行为与原生一致；
 - **震动反馈** —— 动作触发时给触感反馈；
 - **防误触** —— 多点触控 / 通知栏展开 / 左右边缘侧滑时取消手势；
 - **避免触摸穿透** —— 点按手势条不再穿透到下层应用（ColorOS 手势模式下原生会穿透）；
 - **手势条触摸光晕** —— 按住手势条时显示一圈白色光晕；
+- **自定义 Shell 动作** —— 轻触 / 双击 / 按压 / 长按均可绑定一条 shell 命令，在 SystemUI 进程内执行（1.4.0 新增）；
+- **隐藏桌面图标** —— 把 OBack 自己的图标从桌面与应用抽屉里隐藏，模块照常工作，不再需要 launcher 作用域（1.4.0 新增）；
 - **调试日志** —— 输出 `OBack` TAG 详细日志。
 
 ---
@@ -44,11 +46,14 @@ OBack 接管 ColorOS 系统 UI 里的手势条（导航条手柄），把原本�
 ## 2. 安装
 
 1. **下载安装**：从本仓库 [Releases](https://github.com/Xposed-Modules-Repo/io.github.haperwu.oback/releases) 下载
-   `oback-1.3.0-release.apk`，安装到手机。
+   `oback-1.4.0-release.apk`，安装到手机。
 
    ```bash
-   adb install -r oback-1.3.0-release.apk
+   adb install -r oback-1.4.0-release.apk
    ```
+
+   > 1.3.0 起使用正式自签证书（证书 SHA-256 `a155e336e9987120dfc0302a487e33fe7a5e0e23de8eb65bfefe2beb2b23a390`），
+   > 1.3.0 → 1.4.0 签名一致，可直接覆盖升级。
 
 2. **LSPosed 中启用**：打开 LSPosed 管理器 →「模块」→ 勾选 **OBack** → 进入作用域设置：
 
@@ -137,6 +142,11 @@ adb shell input swipe 540 2340 540 2340 900                         # 长按 900
 | `mback_anti_misfire` | 防误触 | `true` | 严格命中区域，多点触控等场景取消手势 |
 | `mback_prevent_touch_through` | 避免触摸穿透 | `true` | 点按手势条不再穿透到下层界面 |
 | `mback_ripple_enabled` | 手势条触摸反馈 | `true` | 按住手势条时显示白色光晕 |
+| `mback_cmd_tap` | 轻触 → 自定义命令 | 空 | 动作选 **自定义 Shell** 时执行的命令 |
+| `mback_cmd_double_tap` | 双击 → 自定义命令 | 空 | 同上（双击） |
+| `mback_cmd_press` | 按压 → 自定义命令 | 空 | 同上（按压） |
+| `mback_cmd_long_press` | 长按 → 自定义命令 | 空 | 同上（长按） |
+| `mback_hide_icon_enabled` | 隐藏 OBack 桌面图标 | `false` | 从桌面与应用抽屉隐藏 OBack 图标（模块照常工作） |
 | `mback_log` | 调试日志 | `false` | 输出 `OBack` TAG 详细日志 |
 | `oback_theme_style` | 设计风格 | `0` | `0` = Material 3，`1` = Miuix（设置页外观，可即时切换） |
 
@@ -174,7 +184,19 @@ adb shell input swipe 540 2340 540 2340 900                         # 长按 900
 
 ---
 
-## 7. 源码
+## 7. 更新记录
+
+### 1.4.0（versionCode 5）
+- **自定义 Shell 动作**：轻触 / 双击 / 按压 / 长按都可绑定一条 shell 命令，命令在 SystemUI 进程里执行
+  （`mback_cmd_tap` / `mback_cmd_double_tap` / `mback_cmd_press` / `mback_cmd_long_press`）。
+- **隐藏 OBack 自己的桌面图标**：从桌面与应用抽屉里隐藏 OBack 图标，模块照常工作，不再需要 launcher 作用域
+  （`mback_hide_icon_enabled`）。
+- 主题切换行按新设计稿重做（Material 3 / Miuix 双主题即时切换）。
+
+### 1.3.0（versionCode 4）
+- 新增「手势条触摸反馈」：按住手势条时在条上显示一圈白色光晕（`mback_ripple_enabled`）。
+
+## 8. 源码
 
 完整源码、Hook 点分析与逐条排查记录：
 
@@ -185,6 +207,6 @@ adb shell input swipe 540 2340 540 2340 900                         # 长按 900
 - 作用域默认值：`app/src/main/resources/META-INF/xposed/scope.list`
 - 设计风格双主题引擎：`app/src/main/java/io/github/haperwu/oback/ui/`（`md3/` 与 `miuix/` 两套同构界面）
 
-## 8. License
+## 9. License
 
 MIT。本工程为独立实现，未复制其它项目源码。
