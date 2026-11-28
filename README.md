@@ -46,10 +46,10 @@ OBack 接管 ColorOS 系统 UI 里的手势条（导航条手柄），把原本�
 ## 2. 安装
 
 1. **下载安装**：从本仓库 [Releases](https://github.com/Xposed-Modules-Repo/io.github.haperwu.oback/releases) 下载
-   `oback-1.4.0-release.apk`，安装到手机。
+   `oback-1.6.0-release.apk`，安装到手机。
 
    ```bash
-   adb install -r oback-1.4.0-release.apk
+   adb install -r oback-1.6.0-release.apk
    ```
 
    > 1.3.0 起使用正式自签证书（证书 SHA-256 `a155e336e9987120dfc0302a487e33fe7a5e0e23de8eb65bfefe2beb2b23a390`），
